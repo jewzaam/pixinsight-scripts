@@ -16,7 +16,7 @@ function main()
 
     if ( window.isNull )
     {
-       errMessage( "No active image" );
+       Console.warningln( "No active image" );
        return;
     }
 

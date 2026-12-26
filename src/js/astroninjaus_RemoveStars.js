@@ -88,6 +88,7 @@ function mainRemoveStars() {
         window.maskEnabled = false
     }
 
+    try {
     // get order to use star removal tools: StarNet v1, StarNet v2, StarXTerminator
 	var position_0 = Parameters.has("position_0") ? Parameters.getString("position_0") : "none";
 	var position_1 = Parameters.has("position_1") ? Parameters.getString("position_1") : "none";
@@ -151,8 +152,13 @@ function mainRemoveStars() {
     if (keep_orig != "true") {
         orig.forceClose()
     }
-
-	Console.hide();
+    } finally {
+        // restore mask and console even when a processing step threw
+        if (remove_mask) {
+            window.maskEnabled = old_mask
+        }
+        Console.hide();
+    }
 }
 
 mainRemoveStars();

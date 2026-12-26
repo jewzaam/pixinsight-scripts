@@ -16,7 +16,7 @@ function main()
 
     if ( window.isNull )
     {
-       errMessage( "No active image" );
+       Console.warningln( "No active image" );
        return;
     }
 
@@ -59,6 +59,11 @@ function main()
                 break
             }
         }
+    }
+
+    if (sourceWindow == null) {
+        Console.warningln("No reference image with RADESYS or DATE-OBS found.")
+        return;
     }
 
     // Copy all but the following:
