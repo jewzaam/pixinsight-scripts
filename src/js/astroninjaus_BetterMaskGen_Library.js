@@ -251,7 +251,8 @@ function cControl(imageWindow, parms, dialog)
                this.dataVizieR.addNewDescriptor(fileDescriptor(binfile, false, '', 0, 0, 'BSC5',
                               0, 0, 0, [0, 0], 0))
 
-               this.dataVizieR.fillDescriptor(0, bsc5)
+               if (!this.dataVizieR.fillDescriptor(0, bsc5))
+                  Console.warningln('BSC5 data could not be converted');
                File.remove(bsc5);
             }
          }
@@ -266,7 +267,8 @@ function cControl(imageWindow, parms, dialog)
                var binfile = dataFolder + '/' + this.dataVizieR.baseFile +
                               '[' + this.dataVizieR.getnextIndex().toString() + '].bin';
 
-               this.dataVizieR.fillDescriptor(index, bsc5);
+               if (!this.dataVizieR.fillDescriptor(index, bsc5))
+                  Console.warningln('BSC5 data could not be converted');
 
                Console.writeln('BSC5 updated for this mask');
                File.remove(bsc5);
@@ -659,7 +661,7 @@ function magToRadius(cc, parms)
    if (cc.GaiaDR3using)
    {
       loadLocalDR3(cc, parms);
-      cc.dataExec = new GaiaDR3File(cc.GaiaDR3File);
+      cc.dataExec = new XGaiaDR3File(cc.GaiaDR3File);
    }
    else
    {
@@ -965,8 +967,10 @@ function downloadBox(filedescriptor, columns, tempFile, site, allStars)
    }
    catch (ex)
    {
-      Console.writeln('\nDownload failed: ' + ex + '\nresult: ' + result);
+      Console.writeln('\nDownload failed: ' + ex);
    }
+   if (!result)
+      Console.warningln('Download failed: ' + url);
    if (result)
    {
       return File.exists(tempFile);
@@ -1487,6 +1491,7 @@ function getKeyComment(window, keyName)
 
 function getProjection(comment)
 {
+   if (comment == null) return "";
    var a = comment.split(':');
    if (a.length == 2) return a[1].trim();
    return "";
@@ -1710,12 +1715,20 @@ function MaskGenData(dataFolder, id, ra, dec)
 
    if (File.exists(jsonFile))
    {
-      var strJSON = File.readTextFile(jsonFile);
-      data = JSON.parse(strJSON);
+      try
+      {
+         data = JSON.parse(File.readTextFile(jsonFile));
+         if (!Array.isArray(data.filedescriptors)) data = null;
+      }
+      catch (ex)
+      {
+         Console.warningln('Catalog cache ' + jsonFile + ' is unreadable (' + ex + '), starting a new one');
+         data = null;
+      }
       //
       // verify files
       //
-      for (var i = 0; i < data.filedescriptors.length; i++)
+      for (var i = 0; data != null && i < data.filedescriptors.length; i++)
       {
          var fd = data.filedescriptors[i];
          if (fd.valid)
@@ -1724,14 +1737,15 @@ function MaskGenData(dataFolder, id, ra, dec)
             {
                var MD5 = (new CryptographicHash(CryptographicHash_MD5 )).hash(
                      File.readFile( fd.binfile ) ).toHex();
-               fd.valid = MD5 = fd.MD5;
+               fd.valid = MD5 == fd.MD5;
             }
             else
                fd.valid = false;
          }
       }
    }
-   else
+
+   if (data == null)
       data = new maskGenData(id, ra, dec);
 
    //

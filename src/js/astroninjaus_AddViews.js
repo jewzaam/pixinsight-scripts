@@ -41,6 +41,7 @@ function mainAddViews() {
 
    // only proceed if at least 1 input view exists
    if (matchingViewIds.length === 0) {
+      Console.warningln(format("%s: no open view matches '%s'", TITLE, input_view_match));
       return;
    }
 
@@ -104,6 +105,7 @@ function mainAddViews() {
          }
       } catch (e) {
          // window may have been closed already, skip it
+         Console.warningln(format("%s: could not close %s: %s", TITLE, mergeList[i], e));
          continue;
       }
    }

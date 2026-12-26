@@ -139,7 +139,15 @@ function showDialog(imageWindow)
       var setts = Settings.read(ID + "/parms", DataType_String );
       if (setts != null)
       {
-         parms = JSON.parse(setts);
+         try
+         {
+            parms = JSON.parse(setts);
+         }
+         catch (ex)
+         {
+            Console.warningln("Saved settings are unreadable (" + ex + "), using defaults");
+            parms = new gccParms();
+         }
          parms.versionCheck = function()
          {
             var keys = Object.keys(parms);
@@ -647,6 +655,7 @@ function showDialog(imageWindow)
          }
          else
          {
+            cc.download = false;
             dlg.btnReloadCat.enabled = true;
          }
       }
@@ -891,6 +900,8 @@ function showDialog(imageWindow)
       onClick = function(checked)
       {
          dlg.btnExec.enabled = false;
+         try
+         {
          if (cc.GaiaDR3using)
          {
             dlg.btnLoadCat.defaultButton = false
@@ -948,7 +959,16 @@ function showDialog(imageWindow)
 
          // error messages are shown as part of this function
          var view = MaskGen_execute(cc, parms, format("%s%s", cc.window.mainView.id, idExt), keywords);
-         dlg.btnExec.enabled = true;
+         }
+         catch (ex)
+         {
+            Console.criticalln("MaskGen failed: " + ex);
+            throw ex;
+         }
+         finally
+         {
+            dlg.btnExec.enabled = true;
+         }
       }
    }
 
@@ -1007,6 +1027,7 @@ function showDialog(imageWindow)
             var date = new Date(Date.now());
             dateObs  = date.toISOString().split('T')[0];
          }
+      Console.warningln("No DATE-OBS keyword, using " + dateObs + " as date of observation");
    }
    var t = dateObs.indexOf("T");
    if (t > -1) dateObs = dateObs.substring(0, t);

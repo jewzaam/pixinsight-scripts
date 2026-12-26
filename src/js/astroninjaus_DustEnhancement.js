@@ -373,18 +373,24 @@ function main()
 
    var sourceView = window.currentView;
 
+   // temporary windows, closed in finally even when a step throws
+   var temps = [];
+   try {
    // clone so we can create a starless view
    var starlessWindow = cloneView(sourceView, format("_%s_starless", sourceView.id));
+   temps.push(starlessWindow);
    // extract (remove) stars
    removeStars(starlessWindow.mainView);
    // fabricate star mask from removed stars
    var starmaskWindow = cloneView(sourceView, format("_%s_starmask", sourceView.id));
+   temps.push(starmaskWindow);
    starmaskWindow.show();
    var PM = new PixelMath;
    PM.expression = format("%s - %s", sourceView.id, starlessWindow.mainView.id);
    PM.executeOn(starmaskWindow.mainView, false);
    // grab a copy of just stars for final star repair
    var starrepairWindow = cloneView(starmaskWindow.mainView, format("_%s_starrepair", sourceView.id));
+   temps.push(starrepairWindow);
    starrepairWindow.show();
    greyscale(starmaskWindow.mainView);
    var MT = new MorphologicalTransformation;
@@ -452,7 +458,9 @@ function main()
    for (var i = 0; i < ATWT.length; i++) {
       // clone the source image
       var largeWindow = cloneView(starlessWindow.mainView, format("_%s_layers%d_R_large", sourceView.id, layers));
+      temps.push(largeWindow);
       var smallWindow = cloneView(starlessWindow.mainView, format("_%s_layers%d_small", sourceView.id, layers));
+      temps.push(smallWindow);
 
       // show large
       largeWindow.show();
@@ -475,7 +483,9 @@ function main()
    for (var i = 0; i < ATWT.length; i++) {
       // clone the source image
       var largeWindow = cloneView(starlessWindow.mainView, format("_%s_layers%d_R_large", sourceView.id, layers));
+      temps.push(largeWindow);
       var smallWindow = cloneView(starlessWindow.mainView, format("_%s_layers%d_small", sourceView.id, layers));
+      temps.push(smallWindow);
 
       // show large
       largeWindow.show();
@@ -516,13 +526,14 @@ function main()
    CON.executeOn(smallWindow.mainView); // keep history
    smallWindow.maskEnabled = false;
 
-   // close the temporary windows
-   starlessWindow.forceClose();
-   starmaskWindow.forceClose();
-   starrepairWindow.forceClose();
-   for (var x = 0; x < largeWindows.length; x++) {
-      largeWindows[x].forceClose();
-      smallWindows[x].forceClose();
+   } catch (ex) {
+      Console.criticalln("DustEnhancement failed: " + ex);
+      throw ex;
+   } finally {
+      // close the temporary windows
+      for (var x = 0; x < temps.length; x++) {
+         try { temps[x].forceClose(); } catch (e) {}
+      }
    }
 }
 

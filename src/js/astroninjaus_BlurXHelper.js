@@ -46,13 +46,15 @@ function mainBlurXHelper() {
     }
 
     // do measurements
-    globalMeasure();
-
-    if (image_is_color) {
-        // undo greyscale
-        ImageWindow.activeWindow.undo()
-        // re-enable mask (if one was set)
-        ImageWindow.activeWindow.maskEnabled = image_mask_enabled
+    try {
+        globalMeasure();
+    } finally {
+        if (image_is_color) {
+            // undo greyscale
+            ImageWindow.activeWindow.undo()
+            // re-enable mask (if one was set)
+            ImageWindow.activeWindow.maskEnabled = image_mask_enabled
+        }
     }
 
 
